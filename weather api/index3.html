@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🌦️ Emoji Weather App</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #fff;
+      transition: background 0.5s ease-in-out;
+      color: #222;
+      text-align: center;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: rgba(255,255,255,0.8);
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+
+    .input-group {
+      display: flex;
+      margin-bottom: 15px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-right: none;
+      border-radius: 5px 0 0 5px;
+      outline: none;
+    }
+
+    button {
+      padding: 10px 20px;
+      background: #00aaff;
+      color: white;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      border-radius: 0 5px 5px 0;
+    }
+
+    button:hover {
+      background: #007acc;
+    }
+
+    .weather-display {
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .toggle {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌦️ current Weather...</h1>
+
+    <div class="input-group">
+      <input type="text" id="cityInput" placeholder="Enter a city..." />
+      <button onclick="getWeather()">Get Weather</button>
+    </div>
+
+    <div class="toggle">
+      <label>
+        <input type="checkbox" id="unitToggle" onchange="toggleUnit()" />
+        Show in Fahrenheit (℉)
+      </label>
+    </div>
+
+    <div id="weatherDisplay" class="weather-display"></div>
+  </div>
+
+  <script>
+    const apiKey = 'f494d0bd0c87bcd929be05c3df0653f8'; 
+    let isFahrenheit = false;
+
+    function toggleUnit() {
+      isFahrenheit = document.getElementById('unitToggle').checked;
+      getWeather();
+    }
+
+    function getWeather() {
+      const city = document.getElementById('cityInput').value.trim();
+      const weatherDisplay = document.getElementById('weatherDisplay');
+      if (!city) {
+        weatherDisplay.innerHTML = '<p>Please enter a city name.</p>';
+        return;
+      }
+
+      const units = isFahrenheit ? 'imperial' : 'metric';
+      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=${units}`;
+
+      fetch(url)
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('City not found');
+          }
+          return response.json();
+        })
+        .then(data => {
+          const weather = data.weather[0];
+          const condition = weather.main.toLowerCase();
+          const emoji = getWeatherEmoji(condition);
+          setBackgroundColor(condition);
+
+          const tempUnit = isFahrenheit ? '°F' : '°C';
+          const now = new Date().toLocaleString();
+
+          const html = `
+            <h2>${emoji} ${data.name}, ${data.sys.country}</h2>
+            <p><strong>Time:</strong> ${now}</p>
+            <p><strong>Condition:</strong> ${emoji} ${weather.description}</p>
+            <p><strong>Temperature:</strong> ${data.main.temp} ${tempUnit}</p>
+            <p><strong>Feels Like:</strong> ${data.main.feels_like} ${tempUnit}</p>
+            <p><strong>Humidity:</strong> ${data.main.humidity}%</p>
+            <p><strong>Wind:</strong> ${data.wind.speed} ${isFahrenheit ? 'mph' : 'm/s'}</p>
+          `;
+          weatherDisplay.innerHTML = html;
+
+          
+          const speak = `Weather in ${data.name} is ${weather.description}. Temperature is ${data.main.temp} ${tempUnit}, feels like ${data.main.feels_like}. Humidity is ${data.main.humidity} percent.`;
+          const utterance = new SpeechSynthesisUtterance(speak);
+          speechSynthesis.speak(utterance);
+        })
+        .catch(error => {
+          weatherDisplay.innerHTML = `<p style="color:red;">${error.message}</p>`;
+        });
+    }
+
+    function getWeatherEmoji(condition) {
+      switch (condition) {
+        case 'clear': return '☀️';
+        case 'clouds': return '☁️';
+        case 'rain':
+        case 'drizzle': return '🌧️';
+        case 'thunderstorm': return '🌩️';
+        case 'snow': return '❄️';
+        case 'mist':
+        case 'fog':
+        case 'haze': return '🌫️';
+        default: return '🌍';
+      }
+    }
+
+    function setBackgroundColor(condition) {
+      switch (condition) {
+        case 'clear': document.body.style.background = '#FFD54F'; break;
+        case 'clouds': document.body.style.background = '#90A4AE'; break;
+        case 'rain':
+        case 'drizzle': document.body.style.background = '#4FC3F7'; break;
+        case 'thunderstorm': document.body.style.background = '#7E57C2'; break;
+        case 'snow': document.body.style.background = '#E1F5FE'; break;
+        case 'mist':
+        case 'fog':
+        case 'haze': document.body.style.background = '#B0BEC5'; break;
+        default: document.body.style.background = '#FFFFFF';
+      }
+    }
+  </script>
+</body>
+</html>
